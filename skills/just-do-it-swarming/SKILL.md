@@ -15,7 +15,7 @@ Executes all remaining tasks using **agent teams** for context isolation. Each t
 
 **Requirement:** Agent teams must be enabled (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: "1"` in settings.json `env` section).
 
-**Model:** Teammates spawn with `model: "opus"` for extended context.
+**Model:** Teammates spawn with `model: "inherit"` — they use whatever model the lead is currently running as, so cost/quality stays consistent with what the user chose.
 
 ## Pre-flight: Model Recommendation
 
@@ -174,7 +174,7 @@ Create an agent team. Then for each remaining task in dependency order:
 
 3. **Update task status** to `**Status:** In Progress` in the tasks file.
 
-4. **Spawn a teammate** with `model: "opus"` to execute the task. The teammate's spawn prompt must include:
+4. **Spawn a teammate** with `model: "inherit"` to execute the task. The teammate's spawn prompt must include:
 
    ```
    You are executing a single task as part of an automated batch run.
@@ -241,7 +241,7 @@ Create an agent team. Then for each remaining task in dependency order:
 
    b. **Cap concurrency:** Spawn at most **5 teammates** simultaneously (to control token cost). If more tasks than the cap, queue the rest.
 
-   c. **Spawn teammates** for each task in the level, each with `model: "opus"` and the same spawn prompt as sequential mode.
+   c. **Spawn teammates** for each task in the level, each with `model: "inherit"` and the same spawn prompt as sequential mode.
 
    d. **Wait for all teammates in this level to complete.** As teammates finish, collect results. If any task fails, stop spawning new teammates but let running teammates finish.
 

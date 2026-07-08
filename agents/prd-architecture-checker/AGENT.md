@@ -3,7 +3,7 @@ name: prd-architecture-checker
 description: Validates architecture proposals against PRD requirements. Ensures all functional requirements, NFRs, and features have architectural coverage before implementation begins.
 maxTurns: 50
 color: cyan
-model: sonnet
+model: inherit
 effort: high
 ---
 

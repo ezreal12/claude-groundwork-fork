@@ -3,7 +3,7 @@ name: performance-reviewer
 description: Reviews code changes for performance issues including algorithmic complexity, memory management, I/O inefficiencies, and resource management. Use after task implementation.
 maxTurns: 50
 color: yellow
-model: sonnet
+model: inherit
 effort: high
 ---
 

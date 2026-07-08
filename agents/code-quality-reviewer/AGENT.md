@@ -3,7 +3,7 @@ name: code-quality-reviewer
 description: Reviews code changes for quality, readability, elegance, and test coverage. Use after task implementation to verify code meets quality standards.
 maxTurns: 50
 color: green
-model: sonnet
+model: inherit
 effort: high
 ---
 

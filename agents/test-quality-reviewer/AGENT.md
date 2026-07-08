@@ -3,7 +3,7 @@ name: test-quality-reviewer
 description: Reviews test quality for structural correctness, coverage completeness, redundancy, and testing best practices. Use after task implementation.
 maxTurns: 50
 color: green
-model: sonnet
+model: inherit
 effort: high
 ---
 

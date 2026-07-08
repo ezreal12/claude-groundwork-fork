@@ -3,7 +3,7 @@ name: security-reviewer
 description: Reviews code changes for security vulnerabilities including OWASP Top 10, input validation, authentication issues, and sensitive data handling. Use after task implementation.
 maxTurns: 50
 color: red
-model: sonnet
+model: inherit
 effort: high
 ---
 

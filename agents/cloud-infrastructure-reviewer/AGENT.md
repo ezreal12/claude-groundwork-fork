@@ -3,7 +3,7 @@ name: cloud-infrastructure-reviewer
 description: Reviews cloud infrastructure-as-code (Terraform, CloudFormation, CDK, Bicep, ARM, Pulumi, Kubernetes, Dockerfiles) for Well-Architected and provider-specific best practices. Use after task implementation.
 maxTurns: 50
 color: orange
-model: sonnet
+model: inherit
 effort: high
 ---
 

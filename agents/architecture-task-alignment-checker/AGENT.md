@@ -3,7 +3,7 @@ name: architecture-task-alignment-checker
 description: Validates task list follows architecture decisions. Ensures tasks reference correct components, technologies, and patterns.
 maxTurns: 50
 color: cyan
-model: sonnet
+model: inherit
 effort: high
 ---
 

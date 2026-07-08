@@ -3,7 +3,7 @@ name: researcher
 description: Researches technologies, frameworks, and patterns BEFORE architecture decisions or task planning. Gathers official docs, ecosystem recommendations, and common pitfalls.
 maxTurns: 50
 color: blue
-model: opus[1m]
+model: inherit
 effort: max
 ---
 

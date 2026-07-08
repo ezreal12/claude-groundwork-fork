@@ -3,7 +3,7 @@ name: prd-task-alignment-checker
 description: Validates task list coverage of PRD requirements. Ensures all EARS requirements are addressed by at least one task.
 maxTurns: 50
 color: cyan
-model: sonnet
+model: inherit
 effort: high
 ---
 

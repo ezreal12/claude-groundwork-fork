@@ -3,7 +3,7 @@ name: design-task-alignment-checker
 description: Validates UI/frontend tasks follow design system guidelines. Ensures tasks include design tokens, accessibility, and UX patterns.
 maxTurns: 50
 color: magenta
-model: sonnet
+model: inherit
 effort: high
 ---
 

@@ -3,7 +3,7 @@ name: conventions-reviewer
 description: Reviews code changes for violations of project-specific conventions documented in CLAUDE.md files. Use after task implementation.
 maxTurns: 50
 color: blue
-model: sonnet
+model: inherit
 effort: high
 ---
 
