@@ -1,0 +1,14 @@
+{
+  "name": "groundwork-fork",
+  "owner": {
+    "name": "ezreal12"
+  },
+  "description": "Personal fork of etr/groundwork (Sonnet-default swarming, active /loop-based teammate supervision)",
+  "plugins": [
+    {
+      "name": "groundwork",
+      "source": "./",
+      "description": "Comprehensive skills library: planning, design, TDD, debugging, collaboration patterns, and proven techniques — personal fork"
+    }
+  ]
+}
