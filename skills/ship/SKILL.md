@@ -3,7 +3,6 @@ name: ship
 description: Ship a validated change to production - sequences observability and a staged rollout, then gates the outward-facing deploy behind a final go/no-go. Usage /groundwork:ship
 allowed-tools: ["Bash", "Read", "Skill", "AskUserQuestion"]
 requires: instrument-observability, staged-rollout
-disable-model-invocation: true
 ---
 
 # Ship

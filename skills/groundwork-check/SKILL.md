@@ -2,7 +2,6 @@
 name: groundwork-check
 description: Validate the Groundwork plugin for common issues. Usage /groundwork:groundwork-check
 allowed-tools: ["Bash", "Read", "Skill"]
-disable-model-invocation: true
 ---
 
 # Groundwork Plugin Health Check

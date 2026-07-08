@@ -3,7 +3,6 @@ name: swarm-debug
 description: Start swarm debugging with parallel hypothesis investigation. Usage /groundwork:swarm-debug [bug description]
 argument-hint: "[bug description]"
 allowed-tools: ["Read", "Edit", "Write", "Bash", "Glob", "Grep", "Task", "Skill"]
-disable-model-invocation: true
 ---
 
 # Swarm Debugging

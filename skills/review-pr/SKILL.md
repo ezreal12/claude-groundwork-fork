@@ -3,7 +3,6 @@ name: review-pr
 description: Review a GitHub PR using multi-agent verification. Usage /groundwork:review-pr [PR number or URL]. Pass --no-interactive to skip all prompts and auto-publish.
 argument-hint: "[PR number or URL] [--no-interactive]"
 allowed-tools: ["Bash", "Read", "Grep", "Glob", "Agent", "AskUserQuestion", "Skill"]
-disable-model-invocation: true
 ---
 
 # PR Review Skill

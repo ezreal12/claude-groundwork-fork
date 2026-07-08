@@ -3,7 +3,6 @@ name: swarm-design-architecture
 description: Design architecture using parallel advocate agents for adversarial technology comparison. Usage /groundwork:swarm-design-architecture
 argument-hint: "[feature-name]"
 allowed-tools: ["Read", "Edit", "Write", "Bash", "Glob", "Grep", "Task", "Skill"]
-disable-model-invocation: true
 ---
 
 # Swarm Architecture Design

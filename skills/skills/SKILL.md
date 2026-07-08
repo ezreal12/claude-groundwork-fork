@@ -2,7 +2,6 @@
 name: skills
 description: List all available Groundwork skills with descriptions. Usage /groundwork:skills
 allowed-tools: ["Bash", "Read", "Glob", "Skill"]
-disable-model-invocation: true
 ---
 
 # Skills Discovery

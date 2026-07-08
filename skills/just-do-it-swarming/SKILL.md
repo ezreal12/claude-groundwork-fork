@@ -2,7 +2,6 @@
 name: just-do-it-swarming
 description: Execute all remaining tasks using agent teams for context isolation. Each task runs in its own session. Usage /groundwork:just-do-it-swarming [--parallel]
 allowed-tools: ["Read", "Edit", "Write", "Bash", "Glob", "Grep", "Task", "AskUserQuestion", "Skill"]
-disable-model-invocation: true
 ---
 
 # Swarming Batch Task Execution

@@ -3,7 +3,6 @@ name: source-architecture-from-code
 description: Synchronize architecture document with codebase changes. Usage /groundwork:source-architecture-from-code
 argument-hint: "[files...]"
 allowed-tools: ["Read", "Edit", "Write", "Bash", "Glob", "Grep", "Skill"]
-disable-model-invocation: true
 ---
 
 # Sync Architecture Skill

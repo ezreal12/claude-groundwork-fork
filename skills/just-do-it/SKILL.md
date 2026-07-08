@@ -2,7 +2,6 @@
 name: just-do-it
 description: Execute all remaining tasks in sequence until completion. Usage /groundwork:just-do-it
 allowed-tools: ["Read", "Edit", "Write", "Bash", "Glob", "Grep", "Task", "AskUserQuestion", "Skill"]
-disable-model-invocation: true
 ---
 
 # Just Do It - Batch Task Execution

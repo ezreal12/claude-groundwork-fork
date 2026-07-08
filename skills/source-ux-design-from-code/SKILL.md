@@ -3,7 +3,6 @@ name: source-ux-design-from-code
 description: Synchronize design system document with codebase changes. Usage /groundwork:source-ux-design-from-code
 argument-hint: "[files...]"
 allowed-tools: ["Read", "Edit", "Write", "Bash", "Glob", "Grep", "Skill"]
-disable-model-invocation: true
 ---
 
 # Sync Design System Skill

@@ -2,7 +2,6 @@
 name: groundwork-help
 description: List all Groundwork skills with descriptions. Usage /groundwork:groundwork-help
 allowed-tools: ["Glob", "Read", "Grep", "Skill"]
-disable-model-invocation: true
 ---
 
 # Groundwork Help

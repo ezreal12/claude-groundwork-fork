@@ -3,7 +3,6 @@ name: source-product-specs-from-code
 description: Synchronize PRD with implemented codebase changes. Usage /groundwork:source-product-specs-from-code
 argument-hint: "[files...]"
 allowed-tools: ["Read", "Edit", "Write", "Bash", "Glob", "Grep", "Skill"]
-disable-model-invocation: true
 ---
 
 # Sync Product Specs Skill
