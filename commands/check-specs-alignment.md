@@ -1,0 +1,7 @@
+---
+description: Verify alignment between code and specs. Usage /groundwork:check-specs-alignment
+argument-hint: "[alignment-context]"
+allowed-tools: ["Skill"]
+---
+
+Invoke `Skill(skill="groundwork:check-specs-alignment")`, passing "$ARGUMENTS" as the user's arguments/context and follow its instructions exactly. Do not answer or take any action without invoking it first.
