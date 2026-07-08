@@ -206,7 +206,16 @@ Create an agent team. Then for each remaining task in dependency order:
       - Failure: "TASK-NNN: FAILURE — [one-line reason]"
    ```
 
-5. **Wait for teammate to complete.** Monitor via the shared task list.
+5. **Actively supervise until the teammate completes.** Teammate messages are supposed to be delivered to the lead automatically, but this is not reliable in practice — do not passively wait on it. Instead, force a check-in with `/loop`:
+
+   a. Immediately after spawning, invoke:
+      ```
+      /loop 10m Check on TASK-NNN's teammate: read the shared task list and team status. If the teammate looks stalled, crashed, or silent (no progress since the last check), send it a SendMessage nudge asking for a status update and investigate (e.g. check its worktree for signs of life). Report a one-line status. If the teammate has now reported SUCCESS or FAILURE, call CronDelete on this loop's job ID to stop it, then hand off to the lead's normal workflow to collect and verify the result — do not run another iteration.
+      ```
+      Note the job ID Claude Code confirms when it schedules the loop.
+   b. Every 10 minutes the loop fires in this same session and repeats the check above. Between fires, continue as normal — this is a background check-in, not a blocking wait.
+   c. **Stop condition (required):** as soon as the teammate has reported completion (`SUCCESS` or `FAILURE`), or you otherwise confirm it is dead/unrecoverable, call `CronDelete` with the loop's job ID to cancel the recurring check. This loop is scoped to one teammate — never let it keep firing once that teammate is resolved.
+   d. Once the loop is stopped and the teammate's result is in hand, proceed to step 6.
 
 6. **Collect result** from the teammate's completion message.
 
@@ -243,7 +252,17 @@ Create an agent team. Then for each remaining task in dependency order:
 
    c. **Spawn teammates** for each task in the level, each with `model: "inherit"` and the same spawn prompt as sequential mode.
 
-   d. **Wait for all teammates in this level to complete.** As teammates finish, collect results. If any task fails, stop spawning new teammates but let running teammates finish.
+   d. **Actively supervise the whole level until every teammate in it completes.** Teammate messages are supposed to be delivered to the lead automatically, but this is not reliable in practice — do not passively wait on it. Instead, force a check-in with `/loop` across the whole batch of teammates spawned in step c:
+
+      i. Immediately after spawning all teammates for this level, invoke:
+         ```
+         /loop 10m Check on every teammate in this level (TASK-NNN, TASK-MMM, ...): read the shared task list and team status for each one. For any teammate that looks stalled, crashed, or silent (no progress since the last check), send it a SendMessage nudge asking for a status update and investigate (e.g. check its worktree for signs of life). Report a one-line status per teammate. If every teammate in this level has now reported SUCCESS or FAILURE, call CronDelete on this loop's job ID to stop it, then hand off to the lead's normal workflow to collect and verify results — do not run another iteration.
+         ```
+         Note the job ID Claude Code confirms when it schedules the loop.
+      ii. Every 10 minutes the loop fires in this same session and re-checks the entire level. Between fires, continue as normal — this is a background check-in, not a blocking wait.
+      iii. If any task in the level fails, stop spawning new teammates for this level, but let already-running teammates keep going — the loop keeps checking them each fire until they too report a result.
+      iv. **Stop condition (required):** as soon as every teammate in this level has reported completion (`SUCCESS` or `FAILURE`), or is confirmed dead/unrecoverable, call `CronDelete` with the loop's job ID to cancel the recurring check. This loop is scoped to the current level — never let it keep firing once the whole level is resolved.
+      v. Once the loop is stopped and every teammate's result is in hand, proceed to step e.
 
    e. **Verify workflow compliance** for each teammate before shutting it down:
       - Parse the teammate's completion message for the `VALIDATION:` line with per-agent iteration counts.
@@ -307,5 +326,5 @@ Clean up the agent team, then report:
 | All remaining blocked | "All remaining tasks are blocked. Cannot proceed automatically." |
 | Single task remaining | Execute normally (still uses a teammate for context isolation) |
 | Agent teams not enabled | Report error and suggest enabling or using `/groundwork:just-do-it` |
-| Teammate crashes/hangs | Report failure for that task, preserve worktree, clean up team, stop batch |
+| Teammate crashes/hangs | Detected via the `/loop` supervision check-in (nudge unresponsive teammates, investigate); report failure for that task, preserve worktree, clean up team, stop batch |
 | Merge conflict in teammate | Teammate reports failure, lead stops batch and reports the conflict |
