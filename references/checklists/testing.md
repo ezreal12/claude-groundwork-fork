@@ -4,6 +4,8 @@ Authoritative criteria for test-quality review. Tests are assets that protect ag
 
 ## Test Pyramid (~80 / 15 / 5)
 
+> Scope: this pyramid governs the permanent regression suite left behind after a feature ships. It does not cap one-time development-time interactive verification of a GUI/CLI slice (screenshot/log checks, see [[vertical-slice]]) — that's a build-time check, not a permanent E2E test, and shouldn't be flagged as "too much E2E."
+
 - [ ] **~80% unit** — fast, isolated, cover domain logic, algorithms, edge cases
 - [ ] **~15% integration** — real collaborators across a boundary (DB, HTTP, queue), one happy path + edge cases units can't reach
 - [ ] **~5% end-to-end** — a few critical user journeys only

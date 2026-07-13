@@ -33,6 +33,7 @@ Check architectural layering is preserved:
 - Do tasks respect layer boundaries (presentation → business → data)?
 - Are tasks scoped to single layers or properly span them (vertical slicing)?
 - Are layer violations flagged in task scope?
+- Is a UI/CLI entry-point task gated entirely behind a full-backend-completion task without justification? (flag as `layer-violation` — interface slices should stand up against stub/mock data, not wait on backend completion)
 
 ### 4. Decision Record (DR-NNN) Compliance
 
