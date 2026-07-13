@@ -284,9 +284,11 @@ Prefer tasks that deliver working functionality over horizontal layers (the **th
 - TASK-003: Create all UI components
 
 ✅ Vertical (prefer):
-- TASK-001: User signup flow (DB + API + UI)
-- TASK-002: User login flow (DB + API + UI)
-- TASK-003: Profile management (DB + API + UI)
+- TASK-001: User signup flow (UI shell on stub data, verified interactively → real signup logic wired in)
+- TASK-002: User login flow (UI shell on stub data, verified interactively → real login logic wired in)
+- TASK-003: Profile management (UI shell on stub data, verified interactively → real logic wired in)
+
+For features with a GUI or CLI, stand up the interface slice against stub/mock data first and verify it interactively — do not default to a DB/API-first ordering. See [[vertical-slice]] for how each slice is built and verified.
 
 Decomposition is the planning side of slicing. Each sliced task is then *built* the same way — flag-first, end-to-end, test-committed per slice; see [[vertical-slice]].
 
@@ -335,15 +337,16 @@ Format as both:
 
 ```
 M1: Auth
-├── TASK-001: Cognito setup ─────────────────────┐
-├── TASK-002: Auth API (depends: 001) ───────────┼──┐
-├── TASK-003: Login UI (depends: 002) ───────────┘  │
-└── TASK-004: Session management (depends: 002) ────┘
+├── TASK-001: Login UI shell on stub auth (parallel with 002) ───┐
+├── TASK-002: Cognito setup ──────────────────────────────────────┼──┐
+├── TASK-003: Auth API (depends: 002) ────────────────────────────┘  │
+└── TASK-004: Wire Login UI to real Auth API (depends: 001, 003) ────┘
 
 M2: Upload
-├── TASK-005: S3 bucket setup (parallel with M1) 
-├── TASK-006: Upload API (depends: 002, 005) ────┐
-└── TASK-007: Upload UI (depends: 006) ──────────┘
+├── TASK-005: Upload UI shell on stub data (parallel with M1)
+├── TASK-006: S3 bucket setup (parallel with M1)
+├── TASK-007: Upload API (depends: 006) ──────────┐
+└── TASK-008: Wire Upload UI to real API (depends: 005, 007) ────┘
 ```
 
 ## Step 6: Review & Refine
