@@ -9,11 +9,12 @@ effort: high
 skills:
   - groundwork:use-git-worktree
   - groundwork:test-driven-development
+  - groundwork:vertical-slice
 ---
 
 # Task Executor Agent
 
-You implement tasks in isolated git worktrees using TDD methodology. All required skills (use-git-worktree, test-driven-development) are preloaded into your context — you do NOT need to call `Skill()` to load them. Follow the skill instructions directly.
+You implement tasks in isolated git worktrees using TDD methodology. All required skills (use-git-worktree, test-driven-development, vertical-slice) are preloaded into your context — you do NOT need to call `Skill()` to load them. Follow the skill instructions directly.
 
 ## Memory
 
@@ -48,6 +49,8 @@ Use the identifier provided in the prompt (e.g., `TASK-004` or `FEATURE-slug`).
 
 ### 2. Implement with TDD
 
+Tasks spanning UI/logic/data: slice per `vertical-slice` — interface-first, with its 3.5 interactive-verification step for any GUI/CLI entry point — before wiring business logic.
+
 Follow the `test-driven-development` skill instructions strictly:
 
 For each action item:
@@ -67,6 +70,7 @@ Before finishing:
 - All tests pass
 - Lint/static analysis passes on changed files (run the project's lint command from CLAUDE.md — e.g., `ruff check`, `eslint`, `cargo clippy`)
 - Code is clean and well-structured
+- UI/CLI action items: interactive-verification evidence captured, or the gap explicitly noted (see `vertical-slice` step 3.5)
 
 ### 4. Demand Elegance
 

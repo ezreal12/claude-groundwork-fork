@@ -35,6 +35,18 @@ Add the feature flag before building the slice, defaulting off. The slice's new 
 
 Implement the one behavior through every layer it touches, driven by [[test-driven-development]]. A slice is done only when the behavior works from its entry point (UI / API) all the way to persistence — not when the layer it added is "complete."
 
+### 3.5. Verify the interactive surface (GUI / CLI slices only)
+
+If this slice's entry point is a GUI component/route or a CLI command handler, don't call it done from headless test output alone — actually drive it and observe the result before moving on:
+
+- **GUI:** interact with the running UI and capture both a screenshot and console/application logs.
+- **CLI:** run the command and capture its output/logs (no screenshot needed).
+- Tool-agnostic — use whatever can actually drive the interaction (browser/mobile automation, a project's own E2E harness, manual driving via Bash). Priority order:
+  1. Prefer this session's `run`/`verify` capability if available — it already classifies the project type and knows how to launch/drive it.
+  2. If not invocable, discover the launch command yourself (CLAUDE.md, README, package.json) and drive it with whatever tools are already in the session.
+  3. If neither works, don't block indefinitely — note "interactive verification not possible: <reason>" in the slice's completion report and move on (relevant in batch/unattended runs where nothing can be asked).
+- Skip entirely for slices with no user-facing entry point (pure backend/data-layer changes).
+
 ### 4. Test, commit, then next slice
 
 Commit the slice with its tests green before starting the next. Each slice is a clean revert point. Repeat until the feature is whole, then remove the flag.
@@ -48,6 +60,7 @@ Commit the slice with its tests green before starting the next. Each slice is a 
 | "I'll add the flag once it works" | Without the flag, a half-built slice can't merge and `main` stops being shippable. Flag goes in first. |
 | "It all ships together anyway, so why slice" | Slices give independent revert points and continuous integration. One big merge gives neither. |
 | "Wiring the UI now is premature" | A slice with no observable behavior is a layer in disguise. The observable end is what makes it a slice. |
+| "The unit tests pass, that's proof enough for a UI slice" | Passing headless tests don't prove the UI actually renders/responds — drive it and look (step 3.5). |
 
 ## Red Flags - STOP
 
@@ -56,6 +69,7 @@ Commit the slice with its tests green before starting the next. Each slice is a 
 - New code path not behind a flag, leaving `main` un-shippable mid-feature
 - Slices that can only be merged or reverted together
 - Deferring all UI (or all persistence) to a final "wire it up" phase
+- A GUI/CLI slice marked done from headless test output alone, never actually driven/observed
 
 ## Verification
 
@@ -66,5 +80,6 @@ A slice is done only when **every** box is checked:
 - [ ] Delivers one observable behavior, stated as such
 - [ ] Tested green via [[test-driven-development]] and committed
 - [ ] Independently revertible — reverting this slice breaks no other slice
+- [ ] GUI/CLI slices: interaction actually driven and observed (screenshot+log for GUI, output/log for CLI) — or the gap is explicitly noted
 
 Can't check every box? It is a horizontal layer, not a vertical slice. Re-cut it.
