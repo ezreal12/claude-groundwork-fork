@@ -80,6 +80,6 @@ A slice is done only when **every** box is checked:
 - [ ] Delivers one observable behavior, stated as such
 - [ ] Tested green via [[test-driven-development]] and committed
 - [ ] Independently revertible — reverting this slice breaks no other slice
-- [ ] GUI/CLI slices: interaction actually driven and observed (screenshot+log for GUI, output/log for CLI) — or the gap is explicitly noted
+- [ ] GUI/CLI slices: interaction actually driven and observed (screenshot+log for GUI, output/log for CLI) — or the gap is explicitly noted (`task-executor` persists this evidence to disk under `.groundwork-evidence/`, not just in-context)
 
 Can't check every box? It is a horizontal layer, not a vertical slice. Re-cut it.

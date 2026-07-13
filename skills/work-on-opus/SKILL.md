@@ -137,8 +137,8 @@ Call `Skill(skill="groundwork:plan-task-opus")` with the task ID from Step 1 in 
 Call `Skill(skill="groundwork:implement-task-opus")` with `task_id` and `plan_file_path` in the conversation context.
 
 **Parse the output:**
-- `RESULT: IMPLEMENTED | worktree_path=<path> | branch=<branch> | base_branch=<bb>` → Save values. Proceed.
-- `RESULT: FAILURE | ...` → Report failure. In batch mode output `RESULT: FAILURE | [TASK-NNN] <reason>` and stop. In interactive mode, report and stop.
+- `RESULT: IMPLEMENTED | worktree_path=<path> | branch=<branch> | base_branch=<bb> | evidence_dir=<dir>` → Save values, including `evidence_dir`. Proceed.
+- `RESULT: FAILURE | <reason> | evidence_dir=<dir-or-empty>` → Report failure (include `evidence_dir` if non-empty). In batch mode output `RESULT: FAILURE | [TASK-NNN] <reason>` and stop. In interactive mode, report and stop.
 
 ### Step 3.5: Optional Context Clear Pause (Interactive Only)
 
@@ -162,6 +162,7 @@ Use `AskUserQuestion` to ask:
     - **Worktree:** `<worktree_path>`
     - **Branch:** `<branch>`
     - **Base branch:** `<base_branch>`
+    - **Evidence:** `<evidence_dir>`
 
     To resume validation in a clean context:
 
@@ -262,17 +263,17 @@ After successful merge or user acknowledgment:
 
 **Batch mode (GROUNDWORK_BATCH_MODE=true):** Output the structured result as your final line:
 ```
-RESULT: SUCCESS | [TASK-NNN] [Task Title] - [one-line summary of what was done]
+RESULT: SUCCESS | [TASK-NNN] [Task Title] - [one-line summary of what was done] | evidence=<evidence_dir>
 ```
 If the task failed at any step, output:
 ```
-RESULT: FAILURE | [TASK-NNN] [reason for failure]
+RESULT: FAILURE | [TASK-NNN] [reason for failure] | evidence=<evidence_dir-or-empty>
 ```
 
 **Interactive mode:** Output exactly one line:
 
 ```
-Done: [TASK-NNN] merged → <base>. Validation passed in N iter(s).
+Done: [TASK-NNN] merged → <base>. Validation passed in N iter(s). Evidence: <evidence_dir>
 ```
 
 If the merge did not happen, replace `merged → <base>` with `pending at <worktree_path>`.
