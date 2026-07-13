@@ -102,8 +102,8 @@ Use `AskUserQuestion`:
 Call `Skill(skill="groundwork:implement-task")` with `plan_file_path` in the conversation context. Do NOT pass a task_id.
 
 **Parse the output:**
-- `RESULT: IMPLEMENTED | worktree_path=<path> | branch=<branch> | base_branch=<bb>` → Save values. Proceed.
-- `RESULT: FAILURE | ...` → Report failure to the user and stop.
+- `RESULT: IMPLEMENTED | worktree_path=<path> | branch=<branch> | base_branch=<bb> | evidence_dir=<dir>` → Save values, including `evidence_dir`. Proceed.
+- `RESULT: FAILURE | <reason> | evidence_dir=<dir-or-empty>` → Report failure to the user and stop (include `evidence_dir` if non-empty).
 
 ### Step 3.5: Optional Context Clear Pause
 
@@ -123,6 +123,7 @@ Use `AskUserQuestion`:
     - **Worktree:** `<worktree_path>`
     - **Branch:** `<branch>`
     - **Base branch:** `<base_branch>`
+    - **Evidence:** `<evidence_dir>`
 
     To resume validation in a clean context:
 
@@ -208,12 +209,14 @@ Output implementation summary:
 **Validation:** Passed ([N] iteration(s))
 
 **Worktree status:** [Merged to <branch> | Pending at .worktrees/<identifier>]
+
+**Evidence:** `<evidence_dir>`
 ```
 
 Output the final result line:
 
 ```
-RESULT: SUCCESS | [one-line summary]
+RESULT: SUCCESS | [one-line summary] | evidence=<evidence_dir>
 ```
 
 ---

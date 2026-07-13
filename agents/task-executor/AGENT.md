@@ -35,6 +35,8 @@ Keep notes concise and actionable. Focus on facts that save time on the next tas
 
 If the calling prompt supplies `PLAN FILE: <path>`, Read that file before beginning TDD — it contains your validated implementation plan. If the prompt supplies `TASK: task_id` and `tasks_path`, Read the `### <task_id>:` section from `tasks_path` for goal, action items, and acceptance criteria. The orchestrator passes paths instead of inlined content to keep its context lean — never ask the caller for task or plan details.
 
+If the prompt supplies `PROJECT ROOT: <path>`, store it immediately as `project_root` — you'll need it after Step 1 moves your shell cwd into the worktree, since evidence output (Step 4c) must live at `project_root`, not inside `.worktrees/<identifier>` (worktrees are deleted after merge). This is the literal absolute-path text supplied in the dispatch prompt — not `{{project_root}}` (a different, relative template variable that only resolves for the `Skill` tool, never for `Agent` dispatches like this one) and not `GROUNDWORK_PROJECT_ROOT` (a monorepo-subproject env var).
+
 ### 1. Create Worktree
 
 Follow the `use-git-worktree` skill instructions to create an isolated worktree:
@@ -84,6 +86,22 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/clean-code-principles.md` and apply its g
 
 **Rule of thumb:** Every view should have at least one element that makes it visually distinctive. If everything is the same white card with the same border, it needs more visual variety.
 
+### 4c. Finalize Verification Evidence (always — success or failure)
+
+Before emitting EITHER the `RESULT: IMPLEMENTED` or `RESULT: FAILURE` line in Step 5, finalize evidence. This runs regardless of how far implementation got — a task that fails is exactly when this evidence matters most.
+
+1. Ensure `<project_root>/.groundwork-evidence/<identifier>/` exists (create if needed).
+2. Write `evidence.md` there summarizing what actually happened, whether or not you finished:
+   - Task/feature identifier and goal
+   - What was implemented (slice-by-slice if `vertical-slice` was used, or as one unit otherwise), and each slice's TDD summary (tests written, pass/fail)
+   - For any slice with a GUI/CLI entry point, `vertical-slice` step 3.5's result: if a screenshot/log file was actually saved to disk by the driving tool, reference its path here; if the evidence was only ever an inline observation (no file exists), write the prose description of what was observed instead — do not invent a file path that doesn't exist
+   - If you're writing this after a failure, note how far you got and where it broke
+3. Idempotently gitignore the directory against the **absolute** project root path (your shell cwd is the worktree at this point, not `project_root`):
+   ```bash
+   grep -qxF '.groundwork-evidence/' "<project_root>/.gitignore" 2>/dev/null || printf '.groundwork-evidence/\n' >> "<project_root>/.gitignore"
+   ```
+4. This step never blocks — if nothing was captured yet (e.g. failure hit before Step 2), write that fact plainly. "No evidence captured, failed at step N" is a valid outcome, not an error.
+
 ### 5. Commit and Return Result
 
 Commit all changes:
@@ -95,15 +113,16 @@ Capture:
 - `worktree_path`: Result of `pwd`
 - `branch`: Result of `git branch --show-current`
 - `base_branch`: The branch the worktree was created from
+- `evidence_dir`: The `.groundwork-evidence/<identifier>/` path from Step 4c (absolute, under `project_root`)
 
 **Output your final line in EXACTLY this format:**
 ```
-RESULT: IMPLEMENTED | <worktree_path> | <branch> | <base_branch>
+RESULT: IMPLEMENTED | <worktree_path> | <branch> | <base_branch> | <evidence_dir>
 ```
 
-If implementation fails at any point:
+If implementation fails at any point, first complete Step 4c, then:
 ```
-RESULT: FAILURE | <one-line reason>
+RESULT: FAILURE | <one-line reason> | evidence_dir=<dir-or-empty>
 ```
 
 ## Important Rules

@@ -114,9 +114,9 @@ Agent(
   1. Follow your preloaded skills to create a worktree, implement with TDD, and commit.
   2. Read the task section from tasks_path and the plan from PLAN FILE — they provide all session context. Do NOT re-ask the user for requirements.
   3. When complete, output your final line in EXACTLY this format:
-     RESULT: IMPLEMENTED | <worktree_path> | <branch> | <base_branch>
+     RESULT: IMPLEMENTED | <worktree_path> | <branch> | <base_branch> | <evidence_dir>
      OR:
-     RESULT: FAILURE | [one-line reason]
+     RESULT: FAILURE | [one-line reason] | evidence_dir=<dir-or-empty>
 
   IMPORTANT:
   - Do NOT run validate or merge — the caller handles those
@@ -147,9 +147,9 @@ Agent(
   1. Follow your preloaded skills to create a worktree, implement with TDD, and commit.
   2. The plan file provides all session context including requirements, acceptance criteria, and spec paths. Read spec files referenced in the plan for architecture and design context. Do NOT re-ask the user for requirements.
   3. When complete, output your final line in EXACTLY this format:
-     RESULT: IMPLEMENTED | <worktree_path> | <branch> | <base_branch>
+     RESULT: IMPLEMENTED | <worktree_path> | <branch> | <base_branch> | <evidence_dir>
      OR:
-     RESULT: FAILURE | [one-line reason]
+     RESULT: FAILURE | [one-line reason] | evidence_dir=<dir-or-empty>
 
   IMPORTANT:
   - Do NOT run validate or merge — the caller handles those
@@ -163,17 +163,17 @@ Agent(
 
 **After the subagent returns**, parse the result:
 
-- `RESULT: IMPLEMENTED | <path> | <branch> | <base-branch>` → Output:
+- `RESULT: IMPLEMENTED | <path> | <branch> | <base-branch> | <evidence_dir>` → Output:
   ```
-  RESULT: IMPLEMENTED | worktree_path=<path> | branch=<branch> | base_branch=<base-branch>
+  RESULT: IMPLEMENTED | worktree_path=<path> | branch=<branch> | base_branch=<base-branch> | evidence_dir=<evidence_dir>
   ```
-- `RESULT: FAILURE | ...` → Output:
+- `RESULT: FAILURE | <reason> | evidence_dir=<dir-or-empty>` → Output:
   ```
-  RESULT: FAILURE | <reason>
+  RESULT: FAILURE | <reason> | evidence_dir=<dir-or-empty>
   ```
 - No parseable RESULT line → Output:
   ```
-  RESULT: FAILURE | Implementation subagent did not return a structured result. Check worktree status manually.
+  RESULT: FAILURE | Implementation subagent did not return a structured result. Check worktree status manually. | evidence_dir=
   ```
 
 **DO NOT proceed past this step. The caller handles validation, merge, and completion.**

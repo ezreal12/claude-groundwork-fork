@@ -204,7 +204,11 @@ Create an agent team. Then for each remaining task in dependency order:
         Include validation results per agent:
         VALIDATION: code-quality=[N] test-quality=[N] security=[N] spec-alignment=[N] architecture=[N] simplification=[N] housekeeping=[N] performance=[N] design-consistency=[N]
         (where [N] is the number of iterations each agent required to pass)
+        Also include the evidence path your embedded work-on workflow reported:
+        EVIDENCE: <evidence_dir>
       - Failure: "TASK-NNN: FAILURE — [one-line reason]"
+        If an evidence path was reported before the failure, include it:
+        EVIDENCE: <evidence_dir-or-omit-if-none>
    ```
 
 5. **Actively supervise until the teammate completes.** Teammate messages are supposed to be delivered to the lead automatically, but this is not reliable in practice — do not passively wait on it. Instead, force a check-in with `/loop`:
@@ -296,10 +300,10 @@ Clean up the agent team, then report:
 - Agent team cleaned up
 
 ### Completed Tasks
-| Task | Title | Branch | Status |
-|------|-------|--------|--------|
-| TASK-001 | [Title] | task/TASK-001 | Merged |
-| TASK-002 | [Title] | task/TASK-002 | Merged |
+| Task | Title | Branch | Status | Evidence |
+|------|-------|--------|--------|----------|
+| TASK-001 | [Title] | task/TASK-001 | Merged | .groundwork-evidence/TASK-001/ |
+| TASK-002 | [Title] | task/TASK-002 | Merged | .groundwork-evidence/TASK-002/ |
 ...
 
 ### Worktree Summary

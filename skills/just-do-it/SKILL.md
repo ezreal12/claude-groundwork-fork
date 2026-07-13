@@ -185,9 +185,9 @@ INSTRUCTIONS:
 2. Read the task section from tasks_path and the plan from PLAN FILE — they provide all session context.
 3. Do NOT use AskUserQuestion — proceed automatically.
 4. When complete, output your final line in EXACTLY this format:
-   RESULT: IMPLEMENTED | <worktree_path> | <branch> | <base_branch>
+   RESULT: IMPLEMENTED | <worktree_path> | <branch> | <base_branch> | <evidence_dir>
    OR:
-   RESULT: FAILURE | [one-line reason]
+   RESULT: FAILURE | <one-line reason> | evidence_dir=<dir-or-empty>
 
 Your LAST line of output MUST be the RESULT line.
 "
@@ -195,8 +195,8 @@ Your LAST line of output MUST be the RESULT line.
 ```
 
 Parse the result:
-- `RESULT: IMPLEMENTED | <path> | <branch> | <base_branch>` → Save these values, proceed to Phase C
-- `RESULT: FAILURE | ...` → STOP immediately, report failure
+- `RESULT: IMPLEMENTED | <path> | <branch> | <base_branch> | <evidence_dir>` → Save these values (including `evidence_dir`), proceed to Phase C
+- `RESULT: FAILURE | <reason> | evidence_dir=<dir-or-empty>` → STOP immediately, report failure (include `evidence_dir` if non-empty)
 - No parseable RESULT line → Treat as failure
 
 #### Phase C: Validate
@@ -354,9 +354,9 @@ If merge conflicts occur, report them and preserve the worktree for investigatio
 
 4. **Update task status** to `**Status:** Complete` in the tasks file.
 
-5. **Log result:** "Completed TASK-NNN: [Title] — [one-line summary]"
+5. **Log result:** "Completed TASK-NNN: [Title] — [one-line summary] — evidence: <evidence_dir>"
 
-**On Failure at any phase:** Report the failed task, phase, reason, tasks completed this session, and tasks remaining. Note that the failed task's worktree is preserved at `.worktrees/TASK-NNN` for investigation.
+**On Failure at any phase:** Report the failed task, phase, reason, tasks completed this session, tasks remaining, and the evidence path if one was captured (`evidence_dir`, may be empty if failure occurred before any evidence could be written). Note that the failed task's worktree is preserved at `.worktrees/TASK-NNN` for investigation.
 
 ### Step 4: Completion Report
 
@@ -371,10 +371,10 @@ When all tasks complete successfully, report:
 - All worktrees merged and cleaned up
 
 ### Completed Tasks
-| Task | Title | Branch | Status |
-|------|-------|--------|--------|
-| TASK-001 | [Title] | task/TASK-001 | Merged |
-| TASK-002 | [Title] | task/TASK-002 | Merged |
+| Task | Title | Branch | Status | Evidence |
+|------|-------|--------|--------|----------|
+| TASK-001 | [Title] | task/TASK-001 | Merged | .groundwork-evidence/TASK-001/ |
+| TASK-002 | [Title] | task/TASK-002 | Merged | .groundwork-evidence/TASK-002/ |
 ...
 
 ### Worktree Summary
