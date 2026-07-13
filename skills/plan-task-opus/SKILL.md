@@ -162,6 +162,7 @@ Agent(
   2. Implementation must follow TDD — write failing tests first, then make them pass
   3. Plan covers implementation only — validation and merge are handled separately by the caller
   4. If a design system is present, the plan must reference design tokens, colors, and component patterns from it
+  5. If this task has a user-facing interface (GUI or CLI), slice order must start with the interface (against stub/mock data if needed), and the plan must name how each such slice will be verified (GUI: screenshot+log; CLI: output/log) — see the vertical-slice skill
   "
 )
 ```
@@ -197,6 +198,7 @@ Agent(
   2. Implementation must follow TDD — write failing tests first, then make them pass
   3. Plan covers implementation only — validation and merge are handled separately by the caller
   4. If a design system is present, the plan must reference design tokens, colors, and component patterns from it
+  5. If this feature has a user-facing interface (GUI or CLI), slice order must start with the interface (against stub/mock data if needed), and the plan must name how each such slice will be verified (GUI: screenshot+log; CLI: output/log) — see the vertical-slice skill
   "
 )
 ```
@@ -204,6 +206,7 @@ Agent(
 **Validate the plan:**
 - [ ] Plan states work happens in a worktree
 - [ ] Plan includes TDD cycle
+- [ ] If the task/feature has a GUI or CLI, plan states interface-first slice order and names a verification method per such slice
 
 **If ANY unchecked:** Reject plan, state what's missing, re-invoke Plan agent.
 
