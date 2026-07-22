@@ -130,7 +130,7 @@ If user declines, stop and suggest alternatives:
 
 ### Step 2.5: Validate Agent Teams Enabled
 
-Before creating the team, verify agent teams are available by checking if the team creation tools are accessible.
+Verify agent teams are available by checking whether `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is set to `1` in `.claude/settings.json` (project or user scope) or in the environment. This flag is the actual gate for the feature — as of Claude Code v2.1.178+, spawning a teammate needs no separate setup step (no `TeamCreate`/`TeamDelete` tools exist anymore); the first `Agent` call with a `name` parameter automatically joins the session's one implicit team.
 
 **If agent teams are not enabled:**
 
@@ -159,7 +159,7 @@ Before spawning any teammates, load the work-on skill content so it can be embed
 
 **CRITICAL: Embed the workflow VERBATIM.** Do not summarize, condense, rewrite, or adapt the workflow text. The teammate needs the full, unmodified workflow to follow it step-by-step. Summarization loses gate conditions (e.g. mandatory validation before merge) that prevent broken tasks from being merged.
 
-### Step 3: Create Team and Execute
+### Step 3: Spawn Teammates and Execute
 
 Determine execution mode from the user's argument or request:
 - **Sequential (default):** One task at a time, each in its own teammate session. Clean context per task.
@@ -167,7 +167,7 @@ Determine execution mode from the user's argument or request:
 
 #### Sequential Mode (Default)
 
-Create an agent team. Then for each remaining task in dependency order:
+For each remaining task in dependency order, spawn a teammate directly via the `Agent` tool with a `name` parameter (e.g. `name: "TASK-NNN"`) — no separate team-creation step is needed; the session's implicit team is created automatically on first spawn:
 
 1. **Read the task section** from `{{specs_dir}}/tasks.md` (or aggregated from `{{specs_dir}}/tasks/`) to extract the full task definition (goal, action items, acceptance criteria, dependencies).
 
@@ -241,7 +241,7 @@ Create an agent team. Then for each remaining task in dependency order:
 
 10. **Log result:** "Completed TASK-NNN: [Title] — [one-line summary]"
 
-**On Failure:** Report the failed task, reason, tasks completed this session, and tasks remaining. Note that the failed task's worktree is preserved at `.worktrees/TASK-NNN` for investigation. Clean up the team.
+**On Failure:** Report the failed task, reason, tasks completed this session, and tasks remaining. Note that the failed task's worktree is preserved at `.worktrees/TASK-NNN` for investigation. The team is cleaned up automatically when the session ends; no manual action is needed.
 
 #### Parallel Mode (`--parallel`)
 
@@ -282,11 +282,11 @@ Create an agent team. Then for each remaining task in dependency order:
 
 3. **Continue to next dependency level** only after all tasks in the current level are complete.
 
-**On Failure in Parallel Mode:** Report the failed task(s). If multiple tasks in the same level fail, report all of them. Stop processing further levels. Clean up the team.
+**On Failure in Parallel Mode:** Report the failed task(s). If multiple tasks in the same level fail, report all of them. Stop processing further levels. The team is cleaned up automatically when the session ends; no manual action is needed.
 
 ### Step 4: Completion Report
 
-Clean up the agent team, then report:
+Report the following (team cleanup is automatic on session end — no explicit action needed here):
 
 ```markdown
 ## Swarming Batch Execution Complete
@@ -297,7 +297,7 @@ Clean up the agent team, then report:
 - Tasks completed: X
 - Total tasks complete: Y/Z
 - All worktrees merged and cleaned up
-- Agent team cleaned up
+- Agent team will be cleaned up automatically when this session ends
 
 ### Completed Tasks
 | Task | Title | Branch | Status | Evidence |
