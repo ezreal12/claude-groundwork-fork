@@ -46,6 +46,45 @@ Otherwise → use `AskUserQuestion`:
 
 If the user selects "Cancel — I'll switch first": output the switching commands above and stop. Do not proceed with the skill.
 
+## Pre-flight: Reviewer Scope & Pass Threshold
+
+This skill delegates the actual review to `validate-opus` in Step 4, which supports running fewer than all 11 reviewers and a quorum-based pass rule instead of unanimous approval. Resolve `reviewer_count` (N) and `quorum_choice` (전원/70%/과반수/custom) here so they can be forwarded — do not let `validate-opus` ask separately.
+
+**Step A — inherited:** If `reviewer_count`/`quorum_choice` were already provided by the caller (e.g. `GROUNDWORK_REVIEWER_COUNT`/`GROUNDWORK_QUORUM_CHOICE` passed from a `just-do-it-swarming-opus` teammate spawn), use those and skip the rest of this section.
+
+**Step B — batch mode, nothing inherited:** If session context contains `GROUNDWORK_BATCH_MODE=true` and nothing was inherited, set `reviewer_count=11`, `quorum_choice=전원 합격` (unchanged default). Do not ask.
+
+**Step C — interactive, nothing inherited:** Otherwise, ask via `AskUserQuestion`:
+
+```json
+{
+  "questions": [
+    {
+      "question": "이 태스크의 코드 변경을 몇 명의 검수관 관점으로 확인할까요? 많을수록 놓치는 문제가 줄지만 비용/시간이 늘어납니다.",
+      "header": "검수관 배치 수",
+      "options": [
+        { "label": "11명 (전체)", "description": "품질/보안/테스트/스펙정합성/아키텍처정합성/단순화/하우스키핑/성능/디자인일관성/클라우드인프라/컨벤션 — 모든 관점 확인" },
+        { "label": "6명 (핵심)", "description": "code-quality-reviewer / security-reviewer / test-quality-reviewer / spec-alignment-checker / architecture-alignment-checker / code-simplifier만 확인" },
+        { "label": "3명 (최소)", "description": "code-quality-reviewer / security-reviewer / test-quality-reviewer만 확인" }
+      ],
+      "multiSelect": false
+    },
+    {
+      "question": "배치된 검수관 중 몇 명이 승인해야 통과로 처리할까요? 전원 합격이 아니면, 반대한 소수의 지적은 기록만 남기고 병합을 진행합니다.",
+      "header": "통과 기준",
+      "options": [
+        { "label": "전원 합격 (가장 엄격, 기존과 동일)", "description": "K = N. 1명이라도 반대하면 재검수 라운드가 돕니다." },
+        { "label": "약 70% 합격", "description": "K = 올림(0.7 × N). 대다수가 동의하면 통과, 소수 의견은 기록만." },
+        { "label": "과반수 합격 (가장 느슨)", "description": "K = 내림(N ÷ 2) + 1. 재검수 라운드가 가장 적게 발생." }
+      ],
+      "multiSelect": false
+    }
+  ]
+}
+```
+
+Resolve `reviewer_count` from the first answer and `quorum_choice` from the second. Carry both into Step 4 below and pass them to `validate-opus`.
+
 ## Plan Mode Handling
 
 1. Execute Steps 0-2 below as normal (they are read-only — planning produces a plan file).
@@ -144,11 +183,11 @@ Call `Skill(skill="groundwork:implement-task-opus")` with `task_id` and `plan_fi
 
 **Skip this step entirely if `GROUNDWORK_BATCH_MODE=true`** — proceed directly to Step 4.
 
-In interactive mode, the orchestrator's context now holds the plan summary and the executor result. Validation runs 9 reviewer agents and may iterate through a fix loop, which compounds context further. Offer the user a chance to stop here so they can clear context before validation begins.
+In interactive mode, the orchestrator's context now holds the plan summary and the executor result. Validation runs up to 11 reviewer agents (per the reviewer_count chosen in Pre-flight) and may iterate through a fix loop, which compounds context further. Offer the user a chance to stop here so they can clear context before validation begins.
 
 Use `AskUserQuestion` to ask:
 
-> "Implementation complete for [TASK-NNN]. Validation runs 9 reviewer agents next and can compound context. Clear context before validation?"
+> "Implementation complete for [TASK-NNN]. Validation runs reviewer agents next and can compound context. Clear context before validation?"
 > - Option 1: "Continue to validation now"
 > - Option 2: "Stop here — I'll clear and resume manually"
 
@@ -184,11 +223,11 @@ This is a hard stop. The user explicitly chose to take over the rest of the work
 
 ## Step 4: Validate
 
-**Call the validate-opus skill directly.** Do NOT wrap this in a subagent — this skill runs in the main conversation, which CAN spawn the 9 validation subagents it needs.
+**Call the validate-opus skill directly.** Do NOT wrap this in a subagent — this skill runs in the main conversation, which CAN spawn the reviewer subagents it needs.
 
 1. `cd` into the worktree path from Step 3
-2. Call: `Skill(skill="groundwork:validate-opus")`
-3. The validate-opus skill will run 9 verification agents in parallel and fix issues autonomously.
+2. Call: `Skill(skill="groundwork:validate-opus")`, passing `reviewer_count` and `quorum_choice` resolved in the Pre-flight step above in context, so it does not ask again.
+3. The validate-opus skill will run up to 11 verification agents in parallel (capped to `reviewer_count`) and fix issues autonomously until quorum is reached.
 
 **After validate completes:**
 - All agents approved → Proceed to Step 5

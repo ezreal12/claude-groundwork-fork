@@ -129,15 +129,6 @@ Create one teammate per hypothesis. Each teammate's prompt must include:
 ```
 You are investigating a bug as part of a swarm debugging team.
 
-## Bug Context
-[Paste reproduction steps and debug journal]
-
-## Your Hypothesis (#N of M)
-[The specific hypothesis assigned to this teammate]
-
-## All Hypotheses Being Investigated
-[Full numbered list]
-
 ## Your Mission
 1. Gather evidence to PROVE your hypothesis (#N). Be specific: file paths, line numbers, command outputs.
 2. Gather evidence to DISPROVE at least one other hypothesis. Message that teammate with your findings.
@@ -149,6 +140,15 @@ You are investigating a bug as part of a swarm debugging team.
 - Cite every claim: file:line, command output, or log entry.
 - Be adversarial. Your job is to find truth, not to confirm your assignment.
 - If your hypothesis is wrong, say so. Eliminating a hypothesis is as valuable as confirming one.
+
+## Bug Context
+[Paste reproduction steps and debug journal]
+
+## All Hypotheses Being Investigated
+[Full numbered list]
+
+## Your Hypothesis (#N of M)
+[The specific hypothesis assigned to this teammate]
 ```
 
 ### Step 3: Monitor and Synthesize

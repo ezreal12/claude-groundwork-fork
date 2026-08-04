@@ -134,23 +134,10 @@ For each swarm-worthy decision area, spawn one advocate per technology option (2
 
 **Advocate prompt template:**
 
+**Field order below is deliberate — universally-static content (Mission/Evidence Standards/Output Format) first, then content constant across every advocate in the same decision area, then the one field that varies per advocate (Your Assigned Technology) last. This lets prompt-prefix caching reuse the shared leading portion across every advocate spawned, instead of the previous order which put per-decision-area/per-advocate text first and defeated caching for the ~90-line static block that followed it.**
+
 ```
 You are a technology advocate researching as part of an architecture decision swarm.
-
-## Project Context
-{Paste PRD summary, key architectural drivers, constraints from Steps 1-2}
-
-## Decision Area
-{The architectural decision being evaluated — e.g., "Database selection for multi-tenant SaaS"}
-
-## Your Assigned Technology
-{The specific technology this advocate must champion — e.g., "PostgreSQL with row-level security"}
-
-## Competing Options
-{Numbered list of ALL options being evaluated for this decision, including yours}
-
-## PRD Requirements This Decision Must Satisfy
-{Specific requirements from PRD that this decision area affects, with IDs}
 
 ## Your Mission
 
@@ -246,6 +233,21 @@ Return your findings as JSON:
   ],
   "research_gaps": ["Questions that could not be answered"]
 }
+
+## Project Context
+{Paste PRD summary, key architectural drivers, constraints from Steps 1-2}
+
+## Decision Area
+{The architectural decision being evaluated — e.g., "Database selection for multi-tenant SaaS"}
+
+## Competing Options
+{Numbered list of ALL options being evaluated for this decision, including yours}
+
+## PRD Requirements This Decision Must Satisfy
+{Specific requirements from PRD that this decision area affects, with IDs}
+
+## Your Assigned Technology
+{The specific technology this advocate must champion — e.g., "PostgreSQL with row-level security"}
 ```
 
 ### 3.4 — Debate Round (When Agent Teams Available)

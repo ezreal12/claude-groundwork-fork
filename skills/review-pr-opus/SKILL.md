@@ -210,7 +210,7 @@ Spawn all active agents **in parallel** using the `Agent` tool with `subagent_ty
 | `groundwork:cloud-infrastructure-reviewer:cloud-infrastructure-reviewer` | `changed_file_paths`, `diff_stat`, `pr_description`, `architecture_path`, `existing_human_feedback` |
 | `groundwork:conventions-reviewer:conventions-reviewer` | `changed_file_paths`, `diff_stat`, `pr_description`, `existing_human_feedback` |
 
-**In each agent prompt, include these instructions:**
+**In each agent prompt, include these instructions FIRST — before the per-agent dynamic fields from the table above (`changed_file_paths`, `diff_stat`, `pr_description`, etc.). This text is identical for every agent and every PR, so putting it first lets prompt-prefix caching reuse it instead of the per-PR/per-agent fields breaking the shared prefix:**
 
 > Use the Read tool to examine these files. Do NOT expect file contents in this prompt — read them yourself.
 >

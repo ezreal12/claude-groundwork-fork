@@ -6,7 +6,7 @@ allowed-tools: ["Read", "Edit", "Write", "Bash", "Glob", "Grep", "Task", "AskUse
 
 # Swarming Batch Task Execution
 
-Executes all remaining tasks using **agent teams** for context isolation. Each task runs in a separate teammate session with its own context window. Teammates are full Claude Code sessions that can spawn subagents (Plan, task-executor, 9 validators), solving the context accumulation problem of inline batch execution.
+Executes all remaining tasks using **agent teams** for context isolation. Each task runs in a separate teammate session with its own context window. Teammates are full Claude Code sessions that can spawn subagents (Plan, task-executor, up to 11 validators), solving the context accumulation problem of inline batch execution.
 
 **When to use this vs `/groundwork:just-do-it`:**
 - Use **this** (`/groundwork:just-do-it-swarming`) for large batches (>5 tasks) where context accumulation is a concern
@@ -43,6 +43,41 @@ Otherwise → use `AskUserQuestion`:
 ```
 
 If the user selects "Cancel — I'll switch first": output the switching commands above and stop. Do not proceed with the skill.
+
+## Pre-flight: Reviewer Scope & Pass Threshold
+
+Every teammate spawned in this batch run delegates validation to `validate-opus` (via the embedded `work-on-opus` workflow loaded in Step 2.7), which supports running fewer than all 11 reviewers and a quorum-based pass rule instead of unanimous approval. Resolve `reviewer_count` (N) and `quorum_choice` (전원/70%/과반수/custom) here, **ONCE for the whole batch** — every teammate spawned in Step 3 reuses the same values via `GROUNDWORK_REVIEWER_COUNT`/`GROUNDWORK_QUORUM_CHOICE`, so `validate-opus` never has to ask inside a teammate (teammates run with `GROUNDWORK_BATCH_MODE=true`, where `AskUserQuestion` is skipped).
+
+Ask via `AskUserQuestion`:
+
+```json
+{
+  "questions": [
+    {
+      "question": "이 배치 실행에서 태스크마다 코드 변경을 몇 명의 검수관 관점으로 확인할까요? 많을수록 놓치는 문제가 줄지만 비용/시간이 늘어납니다.",
+      "header": "검수관 배치 수",
+      "options": [
+        { "label": "11명 (전체)", "description": "품질/보안/테스트/스펙정합성/아키텍처정합성/단순화/하우스키핑/성능/디자인일관성/클라우드인프라/컨벤션 — 모든 관점 확인" },
+        { "label": "6명 (핵심)", "description": "code-quality-reviewer / security-reviewer / test-quality-reviewer / spec-alignment-checker / architecture-alignment-checker / code-simplifier만 확인" },
+        { "label": "3명 (최소)", "description": "code-quality-reviewer / security-reviewer / test-quality-reviewer만 확인" }
+      ],
+      "multiSelect": false
+    },
+    {
+      "question": "배치된 검수관 중 몇 명이 승인해야 통과로 처리할까요? 전원 합격이 아니면, 반대한 소수의 지적은 기록만 남기고 병합을 진행합니다.",
+      "header": "통과 기준",
+      "options": [
+        { "label": "전원 합격 (가장 엄격, 기존과 동일)", "description": "K = N. 1명이라도 반대하면 재검수 라운드가 돕니다." },
+        { "label": "약 70% 합격", "description": "K = 올림(0.7 × N). 대다수가 동의하면 통과, 소수 의견은 기록만." },
+        { "label": "과반수 합격 (가장 느슨)", "description": "K = 내림(N ÷ 2) + 1. 재검수 라운드가 가장 적게 발생." }
+      ],
+      "multiSelect": false
+    }
+  ]
+}
+```
+
+Resolve `reviewer_count` from the first answer and `quorum_choice` from the second. Carry both forward to every teammate spawn in Step 3.
 
 ## Workflow
 
@@ -177,10 +212,17 @@ For each remaining task in dependency order, spawn a teammate directly via the `
 
 4. **Spawn a teammate** with `model: "opus"` to execute the task. The teammate's spawn prompt must include:
 
+   **Field order below is deliberate — the identical block (opening line + full workflow) comes first, then run-constant fields, then per-task fields last. This lets prompt-prefix caching reuse the identical leading portion across every teammate spawned in this run, instead of the previous field order which put per-task text first and defeated caching for the ~300-line embedded workflow that followed it.**
+
    ```
    You are executing a single task as part of an automated batch run.
 
+   EXECUTE-TASK WORKFLOW:
+   [EXECUTE_TASK_WORKFLOW loaded in Step 2.7]
+
    GROUNDWORK_BATCH_MODE=true — do NOT use AskUserQuestion. Proceed automatically.
+   GROUNDWORK_REVIEWER_COUNT=[reviewer_count resolved in Pre-flight]
+   GROUNDWORK_QUORUM_CHOICE=[quorum_choice resolved in Pre-flight]
 
    PROJECT ROOT: [absolute path to project root]
    SPECS DIR: {{specs_dir}}
@@ -191,12 +233,10 @@ For each remaining task in dependency order, spawn a teammate directly via the `
    TASK DEFINITION:
    [Full task section from tasks file: goal, action items, acceptance criteria, dependencies]
 
-   EXECUTE-TASK WORKFLOW:
-   [EXECUTE_TASK_WORKFLOW loaded in Step 2.7]
-
    INSTRUCTIONS:
    1. Follow the EXECUTE-TASK WORKFLOW above starting from Step 1 (Parse Task Identifier).
       - Skip Step 0 (context already resolved by the lead).
+      - Skip the embedded workflow's own "Pre-flight: Reviewer Scope & Pass Threshold" step — GROUNDWORK_REVIEWER_COUNT/GROUNDWORK_QUORUM_CHOICE above already satisfy its Step A (inherited values).
       - TASK IDENTIFIER and TASK DEFINITION are provided above — use them directly.
       - GROUNDWORK_BATCH_MODE is true — auto-proceed all confirmations.
    2. When all the steps of the workflow are complete, report:

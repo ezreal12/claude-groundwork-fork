@@ -140,7 +140,14 @@ Spawn a Plan agent with mode-appropriate context:
 Agent(
   subagent_type="Plan",
   description="Plan TASK-NNN",
-  prompt="Plan the implementation of a task.
+  prompt="CONSTRAINTS (apply to every task):
+  1. Work happens in an isolated git worktree (.worktrees/TASK-NNN)
+  2. Implementation must follow TDD — write failing tests first, then make them pass
+  3. Plan covers implementation only — validation and merge are handled separately by the caller
+  4. If a design system is present, the plan must reference design tokens, colors, and component patterns from it
+  5. If this task has a user-facing interface (GUI or CLI), slice order must start with the interface (against stub/mock data if needed), and the plan must name how each such slice will be verified (GUI: screenshot+log; CLI: output/log) — see the vertical-slice skill
+
+  Plan the implementation of a task.
 
   TASK DEFINITION:
   [Paste the task section read in Step 2 — goal, action items, acceptance criteria]
@@ -154,13 +161,6 @@ Agent(
   - Architecture: [path or 'not found']
   - Design system: [path or 'not found']
   - Tasks file: [path]
-
-  CONSTRAINTS:
-  1. Work happens in an isolated git worktree (.worktrees/TASK-NNN)
-  2. Implementation must follow TDD — write failing tests first, then make them pass
-  3. Plan covers implementation only — validation and merge are handled separately by the caller
-  4. If a design system is present, the plan must reference design tokens, colors, and component patterns from it
-  5. If this task has a user-facing interface (GUI or CLI), slice order must start with the interface (against stub/mock data if needed), and the plan must name how each such slice will be verified (GUI: screenshot+log; CLI: output/log) — see the vertical-slice skill
   "
 )
 ```
@@ -171,7 +171,14 @@ Agent(
 Agent(
   subagent_type="Plan",
   description="Plan FEATURE-slug",
-  prompt="Plan the implementation of a feature.
+  prompt="CONSTRAINTS (apply to every feature):
+  1. Work happens in an isolated git worktree (.worktrees/FEATURE-slug)
+  2. Implementation must follow TDD — write failing tests first, then make them pass
+  3. Plan covers implementation only — validation and merge are handled separately by the caller
+  4. If a design system is present, the plan must reference design tokens, colors, and component patterns from it
+  5. If this feature has a user-facing interface (GUI or CLI), slice order must start with the interface (against stub/mock data if needed), and the plan must name how each such slice will be verified (GUI: screenshot+log; CLI: output/log) — see the vertical-slice skill
+
+  Plan the implementation of a feature.
 
   FEATURE DEFINITION:
   - Identifier: [FEATURE-slug]
@@ -190,13 +197,6 @@ Agent(
   - Product specs: [path or 'not found']
   - Architecture: [path or 'not found']
   - Design system: [path or 'not found']
-
-  CONSTRAINTS:
-  1. Work happens in an isolated git worktree (.worktrees/FEATURE-slug)
-  2. Implementation must follow TDD — write failing tests first, then make them pass
-  3. Plan covers implementation only — validation and merge are handled separately by the caller
-  4. If a design system is present, the plan must reference design tokens, colors, and component patterns from it
-  5. If this feature has a user-facing interface (GUI or CLI), slice order must start with the interface (against stub/mock data if needed), and the plan must name how each such slice will be verified (GUI: screenshot+log; CLI: output/log) — see the vertical-slice skill
   "
 )
 ```

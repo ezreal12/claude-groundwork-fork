@@ -177,13 +177,13 @@ For major technologies in the architecture, gather implementation guidance befor
    ```
    Agent(
      subagent_type="groundwork:researcher:researcher",
-     prompt="Research Topic: [technology from architecture]
-     Research Questions:
+     prompt="Research Questions (apply to every technology):
      - What is the standard project structure?
      - What are idiomatic patterns for [component type]?
      - What are common implementation mistakes?
      - What setup/configuration pitfalls exist?
 
+     Research Topic: [technology from architecture]
      Project Context: [from PRD]
      Architecture Decisions: [relevant DRs]"
    )

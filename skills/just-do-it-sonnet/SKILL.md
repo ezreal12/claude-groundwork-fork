@@ -36,6 +36,55 @@ Otherwise → use `AskUserQuestion`:
 
 If the user selects "Cancel — I'll switch first": output the switching commands above and stop. Do not proceed with the skill.
 
+## Pre-flight: Reviewer Scope & Pass Threshold
+
+This skill can run fewer than all 11 reviewers per task in Phase C, and can treat a quorum (rather than unanimous approval) as passing. Two values control this: `reviewer_count` (N) and `quorum` (K). **Ask this ONCE here, before Step 0** — reuse the same N/K for every task's Phase C in this batch run, do not re-ask per task.
+
+Ask via `AskUserQuestion`:
+
+```json
+{
+  "questions": [
+    {
+      "question": "이 배치 실행에서 태스크마다 코드 변경을 몇 명의 검수관 관점으로 확인할까요? 많을수록 놓치는 문제가 줄지만 비용/시간이 늘어납니다.",
+      "header": "검수관 배치 수",
+      "options": [
+        { "label": "11명 (전체)", "description": "품질/보안/테스트/스펙정합성/아키텍처정합성/단순화/하우스키핑/성능/디자인일관성/클라우드인프라/컨벤션 — 모든 관점 확인" },
+        { "label": "6명 (핵심)", "description": "code-quality-reviewer / security-reviewer / test-quality-reviewer / spec-alignment-checker / architecture-alignment-checker / code-simplifier만 확인" },
+        { "label": "3명 (최소)", "description": "code-quality-reviewer / security-reviewer / test-quality-reviewer만 확인" }
+      ],
+      "multiSelect": false
+    },
+    {
+      "question": "배치된 검수관 중 몇 명이 승인해야 통과로 처리할까요? 전원 합격이 아니면, 반대한 소수의 지적은 기록만 남기고 병합을 진행합니다.",
+      "header": "통과 기준",
+      "options": [
+        { "label": "전원 합격 (가장 엄격, 기존과 동일)", "description": "K = N. 1명이라도 반대하면 재검수 라운드가 돕니다." },
+        { "label": "약 70% 합격", "description": "K = 올림(0.7 × N). 대다수가 동의하면 통과, 소수 의견은 기록만." },
+        { "label": "과반수 합격 (가장 느슨)", "description": "K = 내림(N ÷ 2) + 1. 재검수 라운드가 가장 적게 발생." }
+      ],
+      "multiSelect": false
+    }
+  ]
+}
+```
+
+Resolve `reviewer_count` (`N`) from the first answer (11/6/3, or a custom number via "Other"). If `N` < 11, keep only the first `N` reviewers in this fixed priority order for every task's Phase C (drop the rest — this skill has no per-file relevance filter, so the cap applies directly):
+
+```
+1. code-quality-reviewer       4. spec-alignment-checker         7. housekeeper              10. cloud-infrastructure-reviewer
+2. security-reviewer           5. architecture-alignment-checker 8. performance-reviewer     11. conventions-reviewer
+3. test-quality-reviewer       6. code-simplifier                9. design-consistency-checker
+```
+
+Compute `quorum` (`K`) from the second answer applied to `N`:
+- 전원 합격 → `K = N`
+- 약 70% → `K = ceil(0.7 × N)`
+- 과반수 → `K = floor(N / 2) + 1`
+- Custom → the given number, capped at `N`
+
+Record `N` and `K` — every task's Phase C/D in Step 3 below uses these same values.
+
 ## Workflow
 
 ### Step 0: Resolve Project Context
@@ -130,7 +179,12 @@ For each remaining task in dependency order:
 Agent(
   subagent_type="Plan",
   description="Plan TASK-NNN",
-  prompt="Create implementation plan for TASK-NNN: [task title]
+  prompt="REQUIREMENTS FOR THE PLAN (applies to every task):
+1. All work happens in worktree .worktrees/TASK-NNN (not main workspace)
+2. Must follow TDD: write test → implement → verify cycle
+3. Plan covers implementation only — validation and merge are handled separately by the caller
+
+Create implementation plan for TASK-NNN: [task title]
 
 Task definition:
 [goal, action items, acceptance criteria from task file]
@@ -140,11 +194,6 @@ Relevant product specs:
 
 Relevant architecture:
 [extracted from {{specs_dir}}/architecture.md or {{specs_dir}}/architecture/]
-
-REQUIREMENTS FOR THE PLAN:
-1. All work happens in worktree .worktrees/TASK-NNN (not main workspace)
-2. Must follow TDD: write test → implement → verify cycle
-3. Plan covers implementation only — validation and merge are handled separately by the caller
 "
 )
 ```
@@ -227,7 +276,7 @@ iterations:
     findings_skipped: []
 ```
 
-Then launch all 10 validation agents **in parallel** using the Agent tool:
+Then launch only the `N` reviewers selected in the Pre-flight step (in the priority order given there) **in parallel** using the Agent tool. The full 11-reviewer list is:
 
 ```
 Agent(subagent_type="groundwork:code-quality-reviewer:code-quality-reviewer", description="Review TASK-NNN quality", prompt="...")
@@ -310,12 +359,12 @@ If any agent returns `request-changes`:
 
    Record `findings_fixed` and `findings_skipped` (as global ID lists) in the iteration tracking notes under the current `iteration_number`. These are what Phase D.5 uses to compute the unexecuted set.
 4. Re-run validation agents (same as Phase C). **Bump `iteration_number` by 1 first**, append a new iteration block to your tracking notes, and pass each re-run agent a *new* `findings_file` path (`...-iter{N+1}.json`) so the previous iteration's file is preserved on disk for Phase D.5.
-5. Repeat until all agents approve
-6. **Stuck detection:** Track findings by their global ID prefix `[Agent]-[Category]-[File]-[Line]`. If the same finding persists after 3 iterations (including findings repeatedly skipped by the fix agent), report it and continue (do not block indefinitely). If you need to surface body details for the report, Read the relevant `findings_file` once.
+5. **Check quorum**: count how many of the `N` deployed agents (from Pre-flight) currently have verdict `approve` (carrying forward approvals from agents not re-run). If at least `K` approve, **stop the loop immediately** — do not re-run or wait for the rest. Any agent still on `request-changes` when quorum is reached is not fixed further; route its findings into Phase D.5 as unexecuted (reason: "quorum reached"). Otherwise, repeat from step 1.
+6. **Stuck detection (only while quorum not yet reached):** Track findings by their global ID prefix `[Agent]-[Category]-[File]-[Line]`. If the same finding persists after 3 iterations (including findings repeatedly skipped by the fix agent), report it and continue (do not block indefinitely). If you need to surface body details for the report, Read the relevant `findings_file` once.
 
 #### Phase D.5: Persist Unexecuted Findings
 
-After all agents approve, persist any unfixed findings via the helper script. The orchestrator does **not** `Read` any findings file itself, and does **not** `Read` the file the script produces. The helper does all of the file I/O outside the orchestrator's context window.
+After quorum is reached (all agents approve, or `K` of `N` approve), persist any unfixed findings via the helper script. The orchestrator does **not** `Read` any findings file itself, and does **not** `Read` the file the script produces. The helper does all of the file I/O outside the orchestrator's context window.
 
 1. Build `fixed_ids_csv` by joining (with commas, no spaces) every global ID in `findings_fixed` across every iteration of the tracking notes. (Free — these IDs are already in context.) If no findings were fixed, pass an empty string.
 2. Use the current task's identifier (e.g. `TASK-042: Title`) as `task_id`.

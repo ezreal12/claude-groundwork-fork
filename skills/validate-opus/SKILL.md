@@ -35,6 +35,61 @@ Otherwise → use `AskUserQuestion`:
 
 If the user selects "Cancel — I'll switch first": output the switching commands above and stop. Do not proceed with the skill.
 
+## Pre-flight: Reviewer Scope & Pass Threshold
+
+This skill can run fewer than all 11 reviewers, and can treat a quorum (rather than unanimous approval) as passing. Two values control this: `reviewer_count` (N — how many reviewers to deploy) and `quorum` (K — how many of the deployed N must approve before the loop stops).
+
+**Step A — inherited values:** If `reviewer_count` (a number) and `quorum_choice` (one of 전원/70%/과반수/a specific custom K number) were already provided by the caller (passed in context from `work-on-opus`, `build-unplanned-opus`, or as explicit parameters from a batch-mode spawn), use those directly — skip Step C, but still run Step D (relevance filtering and cap always run regardless of where `reviewer_count`/`quorum_choice` came from; `quorum_choice` is only a formula/choice, never a precomputed K, since the final `N` after relevance filtering may differ from the requested `reviewer_count`).
+
+**Step B — batch mode, nothing inherited:** If `GROUNDWORK_BATCH_MODE=true` and no value was inherited, set `reviewer_count=11` and `quorum_choice=전원 합격` (this skill's original, unchanged behavior — Step D will still compute `K=N` for whatever `N` results). Do not ask — there is no one to answer.
+
+**Step C — interactive, nothing inherited:** Otherwise, ask via `AskUserQuestion`:
+
+```json
+{
+  "questions": [
+    {
+      "question": "이번 실행에서 코드 변경을 몇 명의 검수관 관점으로 확인할까요? 많을수록 놓치는 문제가 줄지만 비용/시간이 늘어납니다.",
+      "header": "검수관 배치 수",
+      "options": [
+        { "label": "11명 (전체)", "description": "품질/보안/테스트/스펙정합성/아키텍처정합성/단순화/하우스키핑/성능/디자인일관성/클라우드인프라/컨벤션 — 모든 관점 확인" },
+        { "label": "6명 (핵심)", "description": "code-quality-reviewer / security-reviewer / test-quality-reviewer / spec-alignment-checker / architecture-alignment-checker / code-simplifier만 확인" },
+        { "label": "3명 (최소)", "description": "code-quality-reviewer / security-reviewer / test-quality-reviewer만 확인" }
+      ],
+      "multiSelect": false
+    },
+    {
+      "question": "배치된 검수관 중 몇 명이 승인해야 통과로 처리할까요? 전원 합격이 아니면, 반대한 소수의 지적은 기록만 남기고 병합을 진행합니다.",
+      "header": "통과 기준",
+      "options": [
+        { "label": "전원 합격 (가장 엄격, 기존과 동일)", "description": "K = N. 1명이라도 반대하면 재검수 라운드가 돕니다." },
+        { "label": "약 70% 합격", "description": "K = 올림(0.7 × N). 대다수가 동의하면 통과, 소수 의견은 기록만." },
+        { "label": "과반수 합격 (가장 느슨)", "description": "K = 내림(N ÷ 2) + 1. 재검수 라운드가 가장 적게 발생." }
+      ],
+      "multiSelect": false
+    }
+  ]
+}
+```
+
+Resolve `reviewer_count` from the first answer (11/6/3, or a custom number via "Other") and `quorum_choice` from the second answer (전원/70%/과반수/a specific custom K number via "Other"). Do not compute `quorum` (`K`) yet — apply `quorum_choice` in Step D, since relevance filtering there may shrink the pool further.
+
+**Step D — compute the final active set and quorum:** Run Step 1.5 (Determine Active Agents) below first to drop agents whose subject doesn't exist in this change. Then, if the remaining relevant set is still larger than `reviewer_count`, keep only the first `reviewer_count` of them in this fixed priority order (drop the rest, marking them `skipped — over reviewer_count cap` in the aggregation table, not as findings):
+
+```
+1. code-quality-reviewer       4. spec-alignment-checker         7. housekeeper              10. cloud-infrastructure-reviewer
+2. security-reviewer           5. architecture-alignment-checker 8. performance-reviewer     11. conventions-reviewer
+3. test-quality-reviewer       6. code-simplifier                9. design-consistency-checker
+```
+
+Let `N` = the size of this final active set. Compute `quorum` (`K`) from `quorum_choice` applied to this `N`:
+- 전원 합격 → `K = N`
+- 약 70% → `K = ceil(0.7 × N)`
+- 과반수 → `K = floor(N / 2) + 1`
+- Custom → the given number, capped at `N`
+
+Record `N` and `K` in your working notes (see Step 1) — used in Step 4 (Fix-and-Retry Loop) and the PASS report. If `work-on-opus`/`build-unplanned-opus` invoke this skill via `Skill()` with `reviewer_count`/`quorum_choice` in context, that satisfies Step A above — do not re-ask.
+
 ## Hard Rule
 
 You MUST NOT modify source files yourself during this loop. All fixes go through the `validation-fixer` subagent. Allowed orchestrator writes: only the per-run `findings_dir` (`mktemp -d` + `rm -rf`), and `lib/persist-unworked-findings.js` in step 5.5. Zero `Edit`/`Write`/`NotebookEdit`/`sed -i`/`tee`/redirect calls on anything else. No exceptions — even one-character cosmetic fixes go through the subagent. **Why:** this skill exists to keep fix work out of the orchestrator's context window; direct edits burn the budget saved by dispatching the reviewers and pollute the next iteration's context with diff details.
@@ -174,7 +229,7 @@ Record skipped agents in the aggregation table with verdict `skipped` and a note
 
 **Token discipline:** Launch all agents in a single tool-use turn. Do NOT output text-only turns while waiting for agents to return — each turn re-reads the full context window. Aggregate results silently and output ONE summary after all agents complete. The same applies to re-validation rounds in Step 4.
 
-Use Agent tool to launch all agents in parallel:
+Launch only the agents in the **final active set computed in Pre-flight Step D** (not necessarily all 11) — one Agent tool call per active agent, all in parallel:
 
 | Agent (`subagent_type`) | Context to Provide |
 |-------------------------|-------------------|
@@ -225,9 +280,9 @@ Then update your iteration tracking notes (see step 1) with the `findings_file` 
 
 ### 4. Autonomous Fix-and-Retry Loop
 
-**Rule**: You MUST continue this loop until ALL agents return `approve`. No exceptions. No user overrides.
+**Rule**: Continue this loop until at least `K` of the `N` active agents (from Pre-flight Step D) return `approve`. As soon as quorum (`K`) is reached, **stop immediately** — do not wait for or re-run the remaining agents. Any agent still on `request-changes` when quorum is reached is not fixed further; its findings are routed into Step 5.5 as unexecuted (reason: "quorum reached"), the same mechanism already used for stuck findings.
 
-**On any `request-changes` verdict:**
+**On any `request-changes` verdict (while quorum not yet reached):**
 
 1. **Log Iteration** — emit one line: `Iter {N}: fixing {X} issues`
 
@@ -290,8 +345,8 @@ Then update your iteration tracking notes (see step 1) with the `findings_file` 
    - Only update `changed_file_paths` or `diff_stat` if the set of changed files has changed
 
 5. **Check Results**
-   - ALL approve → **PASS**, return success
-   - Any request-changes → Return to step 4.1
+   - At least `K` of `N` approve → **PASS (quorum reached)**, return success. Any remaining `request-changes` agents are handled in Step 5.5, not fixed further.
+   - Fewer than `K` approve → Return to step 4.1
 
 ### 5. Stuck Detection
 
@@ -356,7 +411,7 @@ If `findings_dir` was never created (e.g., the loop bailed out before step 1 fin
 **On PASS:** emit one line:
 
 ```
-Validation PASSED ({N} iter, {M} fixed, {K} unworked → <written>)
+Validation PASSED (reviewers {N}/11, quorum {K}/{N}, {iter} iter, {M} fixed, {U} unworked → <written>)
 ```
 
 Where `<written>` is the path returned by `persist-unworked-findings.js`; omit ` → <written>` if the helper returned status `empty` or `no-findings-files`. Do not echo the per-iteration fix list — findings are accessible via the per-iteration JSON files on disk.
